@@ -1,0 +1,390 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>MIS Exam Reviewer</title>
+    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;600;800&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --glass: rgba(255, 255, 255, 0.95);
+            --primary: #6366f1;
+            --primary-hover: #4f46e5;
+            --bg: #eef2ff;
+            --text: #1e293b;
+            --subtext: #64748b;
+            --success: #10b981;
+            --error: #ef4444;
+            --shadow: 0 20px 25px -5px rgba(0, 0, 0, 0.05), 0 8px 10px -6px rgba(0, 0, 0, 0.05);
+        }
+
+        body {
+            font-family: 'Plus Jakarta Sans', sans-serif;
+            background: linear-gradient(135deg, #f5f7ff 0%, #c3cfe2 100%);
+            color: var(--text);
+            margin: 0;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+            padding: 20px;
+        }
+
+        #quiz-container {
+            background: var(--glass);
+            backdrop-filter: blur(10px);
+            width: 100%;
+            max-width: 750px;
+            padding: 3rem;
+            border-radius: 2rem;
+            box-shadow: var(--shadow);
+            border: 1px solid rgba(255, 255, 255, 0.5);
+        }
+
+        .header {
+            margin-bottom: 2.5rem;
+        }
+
+        .progress-track {
+            height: 12px;
+            background: #e2e8f0;
+            border-radius: 50px;
+            overflow: hidden;
+            margin-bottom: 1.5rem;
+        }
+
+        #progress-fill {
+            height: 100%;
+            background: linear-gradient(90deg, #6366f1, #a855f7);
+            width: 0%;
+            transition: width 0.6s cubic-bezier(0.34, 1.56, 0.64, 1);
+        }
+
+        .top-meta {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .count-badge {
+            background: #f1f5f9;
+            padding: 0.5rem 1rem;
+            border-radius: 50px;
+            font-weight: 600;
+            font-size: 0.9rem;
+            color: var(--primary);
+        }
+
+        .question-text {
+            font-size: 1.5rem;
+            font-weight: 800;
+            line-height: 1.4;
+            margin-bottom: 2rem;
+            color: #0f172a;
+        }
+
+        .options-list {
+            display: grid;
+            gap: 1rem;
+        }
+
+        .option-btn {
+            padding: 1.25rem 1.5rem;
+            border: 2px solid #f1f5f9;
+            border-radius: 1.25rem;
+            background: white;
+            text-align: left;
+            font-size: 1.05rem;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.25s ease;
+            color: var(--text);
+            display: flex;
+            align-items: center;
+        }
+
+        .option-btn:hover:not(:disabled) {
+            transform: translateY(-2px);
+            border-color: var(--primary);
+            box-shadow: 0 10px 15px -3px rgba(99, 102, 241, 0.1);
+        }
+
+        .option-btn.correct {
+            background-color: #ecfdf5 !important;
+            border-color: var(--success) !important;
+            color: #065f46;
+        }
+
+        .option-btn.wrong {
+            background-color: #fef2f2 !important;
+            border-color: var(--error) !important;
+            color: #991b1b;
+        }
+
+        .btn-reset {
+            background: #f1f5f9;
+            color: var(--subtext);
+            border: none;
+            padding: 0.7rem 1.2rem;
+            border-radius: 0.75rem;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.2s;
+        }
+
+        .btn-reset:hover {
+            background: #e2e8f0;
+            color: var(--text);
+        }
+
+        #result-screen {
+            display: none;
+            text-align: center;
+        }
+
+        .final-score {
+            font-size: 5rem;
+            font-weight: 800;
+            background: linear-gradient(to right, #6366f1, #a855f7);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            margin: 1rem 0;
+        }
+
+        .action-bar {
+            display: flex;
+            gap: 1rem;
+            justify-content: center;
+            margin-top: 3rem;
+        }
+
+        .primary-btn {
+            background: var(--primary);
+            color: white;
+            border: none;
+            padding: 1.2rem 2.5rem;
+            border-radius: 1rem;
+            font-weight: 700;
+            font-size: 1rem;
+            cursor: pointer;
+            transition: transform 0.2s;
+        }
+
+        .primary-btn:hover {
+            transform: scale(1.05);
+            background: var(--primary-hover);
+        }
+
+        #review-section {
+            display: none;
+            margin-top: 3rem;
+            text-align: left;
+            max-height: 400px;
+            overflow-y: auto;
+            padding-right: 10px;
+        }
+
+        .review-card {
+            background: white;
+            padding: 1.5rem;
+            border-radius: 1rem;
+            margin-bottom: 1rem;
+            border: 1px solid #f1f5f9;
+        }
+
+        ::-webkit-scrollbar { width: 6px; }
+        ::-webkit-scrollbar-thumb { background: #e2e8f0; border-radius: 10px; }
+    </style>
+</head>
+<body>
+
+<div id="quiz-container">
+    <div id="quiz-ui">
+        <div class="header">
+            <div class="top-meta">
+                <span class="count-badge">Question <span id="current-num">1</span> of 50</span>
+                <button class="btn-reset" onclick="location.reload()">Reset All</button>
+            </div>
+            <div style="margin-top: 1.5rem;" class="progress-track">
+                <div id="progress-fill"></div>
+            </div>
+        </div>
+
+        <div id="question-text" class="question-text"></div>
+        <div id="options-container" class="options-list"></div>
+    </div>
+
+    <div id="result-screen">
+        <h2 style="font-size: 2rem; color: var(--text);">Excellent!</h2>
+        <div class="final-score" id="score-display">0/50</div>
+        <p id="feedback-msg" style="color: var(--subtext); font-size: 1.1rem;"></p>
+        
+        <div class="action-bar">
+            <button class="primary-btn" onclick="location.reload()">Restart Quiz</button>
+            <button class="primary-btn" style="background: var(--subtext)" onclick="toggleReview()">Check Answers</button>
+        </div>
+
+        <div id="review-section"></div>
+    </div>
+</div>
+
+<script>
+const rawData = [
+    { q: "What system supports management decision-making by providing reports like ad hoc and exception reports?", a: ["Tactical Information System", "Operational System", "Strategic System", "Transaction System"] },
+    { q: "Tactical Information Systems focus specifically on what?", a: ["Resource allocation and management", "Task completion", "Data entry", "External sales only"] },
+    { q: "Which system tracks actual revenues vs expenses to produce estimates?", a: ["Tactical Accounting and Financial", "Strategic Production", "HRIS", "Market Research"] },
+    { q: "A system producing cash flow reports for monthly timeframes is a:", a: ["Cash Management System", "Investment Management System", "Capital Budgeting System", "Pricing System"] },
+    { q: "Which system generates info for the acquisition or disposal of assets?", a: ["Capital Budgeting System", "Sales Management System", "Succession Planning", "Process Positioning"] },
+    { q: "What system oversees an organization's investments in stocks and bonds?", a: ["Investment Management System", "Pricing System", "Accounting System", "Recruiting System"] },
+    { q: "Tactical Marketing Systems work in tandem with operational systems to process what?", a: ["Operational data", "Historical rumors", "Manual ledgers", "Government tax codes"] },
+    { q: "Which system assesses the productivity of a sales force and location profitability?", a: ["Sales Management System", "Distribution Channel System", "Pricing System", "Promotion System"] },
+    { q: "The Advertising and Promotion System aims to achieve sales goals set by:", a: ["Upper management", "Lower management", "Labor unions", "Customers"] },
+    { q: "Which system allows managers to set prices for products based on market volatility?", a: ["Pricing System", "Investment System", "Cost System", "Site Planning"] },
+    { q: "What system provides info on delivery timeframes and channel reliability ratings?", a: ["Distribution Channel System", "Competitive Tracking", "Process Positioning", "Job Analysis"] },
+    { q: "Monitoring major competitors and their activities is the job of which system?", a: ["Competitive Tracking System", "Market Research System", "Sales Forecasting", "Succession Planning"] },
+    { q: "How are Strategic Level Information Systems primarily described?", a: ["Goal-oriented", "Task-oriented", "Monthly-oriented", "Manual-oriented"] },
+    { q: "Which system handles market segmentation and selection of preferred segments?", a: ["Strategic Marketing Information System", "Tactical Marketing System", "Sales Management", "Facility Design"] },
+    { q: "Sales Forecasts are based on historical data and what other factor?", a: ["Assumptions (e.g. government actions)", "Operational logs", "Previous receipts", "Only weather"] },
+    { q: "Which system handles customer satisfaction analysis and market share estimation?", a: ["Marketing Research System", "Recruiting System", "Capital Budgeting", "Site Selection"] },
+    { q: "The Product Planning and Development System uses info from which other system?", a: ["Marketing Research", "Labor Negotiation", "Payroll", "Taxation"] },
+    { q: "Designing and lay-outing production facilities is a function of which system?", a: ["Strategic Production Information System", "Tactical HRIS", "Investment System", "Pricing System"] },
+    { q: "Site Planning and Selection Systems rely heavily on what kind of information?", a: ["External (e.g. labor cost, land acquisition)", "Internal only", "Personal", "Informal"] },
+    { q: "Which system identifies new production technologies and assesses strategic advantages?", a: ["Technology Planning and Assessment", "Process Positioning", "Facility Design", "Job Analysis"] },
+    { q: "Process Positioning handles vertical integration processes like:", a: ["Part production from raw materials", "Employee hiring", "Tax auditing", "Succession planning"] },
+    { q: "Proposed completion dates and costs for facility construction are processed by:", a: ["Facility Design System", "Capital Budgeting", "Pricing System", "HRIS"] },
+    { q: "What does HRIS contain?", a: ["Personal info and labor resource data", "Only financial stocks", "Marketing media", "Raw material costs"] },
+    { q: "Tactical HRIS supports handling acquisition, allocation, and _____ of workforce.", a: ["Maintenance", "Deletion", "Automation", "Marketing"] },
+    { q: "Writing job descriptions and specifying performance standards is part of:", a: ["Job Analysis and Design System", "Recruiting System", "Workforce Planning", "Labor Negotiation"] },
+    { q: "What system ensures recruitment compliance with government statutes?", a: ["Recruiting System", "Succession Planning", "Process Positioning", "Pricing System"] },
+    { q: "Compensation and Benefit Systems support decisions for payment plans based on:", a: ["Job hierarchy levels", "Employee height", "Factory layouts", "Weather reports"] },
+    { q: "Which system facilitates capacity-building for qualified individuals?", a: ["Employee Training and Development", "Succession Planning", "Competitive Tracking", "Technology Planning"] },
+    { q: "What system ensures replacements for key positions in case of retirement or death?", a: ["Succession Planning System", "Sales Management", "Capital Budgeting", "Facility Design"] },
+    { q: "Strategic HRIS manages the workforce as a _____.", a: ["Whole", "Individual unit", "Selection of files", "Series of machines"] },
+    { q: "What system creates long-term workforce plans using supply/demand estimates?", a: ["Workforce Planning System", "Labor Negotiation System", "Recruiting System", "Job Analysis"] },
+    { q: "Labor Negotiation Systems help create terms between the organization and:", a: ["Labor unions", "Raw material suppliers", "Software vendors", "Advertising agencies"] },
+    { q: "Unwarranted access to HRIS information is likely to be:", a: ["Illegal under current legislation", "Encouraged by managers", "Ignored by legal teams", "A marketing tactic"] },
+    { q: "A Tactical Information System is a decision _____ system, not an automated one.", a: ["Support", "Maker", "Replacement", "Inhibitor"] },
+    { q: "Marketing Research results provide input to both tactical and _____ decision making.", a: ["Strategic", "Daily", "Operational", "Minor"] },
+    { q: "Tactical accounting systems permit managers to track current budgets against:", a: ["Prior fiscal periods", "Competitor employee names", "Daily weather", "Personal bank accounts"] },
+    { q: "Which system governs advertising and promotional tactics to reach market segments?", a: ["Advertising and Promotion", "Pricing", "Distribution", "Product Planning"] },
+    { q: "Distribution channel data can be used to anticipate _____ of items.", a: ["Shortages or oversupply", "Employee birthdays", "Raw material colors", "Software updates"] },
+    { q: "Strategic Production decisions require long periods of time and commitment of:", a: ["Large amounts of capital", "Small office supplies", "Social media posts", "Temporary staff"] },
+    { q: "Vertical integration decisions include processes like assembly or _____.", a: ["Outsourced pre-fabrication", "Daily sales calls", "Setting product prices", "Creating TV ads"] },
+    { q: "Site Planning information is mostly external and _____ in nature.", a: ["Objective and quantitative", "Subjective and emotional", "Hidden", "Unreliable"] },
+    { q: "Technology assessment can identify strategic advantages that help:", a: ["Top management", "Security guards", "Janitorial staff", "Customers only"] },
+    { q: "A Workforce Planning System can help achieve set _____ objectives.", a: ["Organizational", "Individual", "Hourly", "Random"] },
+    { q: "Labor Negotiation Systems mostly use generated _____ reports.", a: ["Ad hoc", "Daily repetitive", "Graphic", "Encrypted"] },
+    { q: "Tactical Marketing Systems have the capacity to create expected and _____ output.", a: ["Unexpected", "Internal", "Traditional", "Single"] },
+    { q: "Job Analysis involves processing info from guidelines and _____.", a: ["Labor unions/Government agencies", "Social media", "Personal diaries", "TV commercials"] },
+    { q: "Investment management is an important aspect of _____ management.", a: ["Cash", "Social", "Time", "Hardware"] },
+    { q: "Decision magnitude in Strategic Production systems is high because of _____.", a: ["Resource commitment", "System speed", "Data entry ease", "User interface"] },
+    { q: "Competitive Tracking helps an enterprise avoid falling behind _____.", a: ["The competition", "The calendar", "The clock", "The budget"] },
+    { q: "Strategic Marketing includes planning products to meet _____.", a: ["Demands", "Color preferences", "Factory layouts", "Labor union names"] }
+];
+
+let processedData = [];
+let currentIdx = 0;
+let score = 0;
+let canAnswer = true;
+let userHistory = [];
+
+function shuffle(array) {
+    for (let i = array.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [array[i], array[j]] = [array[j], array[i]];
+    }
+    return array;
+}
+
+// Prepare data: Shuffling answers but keeping track of the correct string
+function prepareData() {
+    processedData = rawData.map(item => {
+        const correctStr = item.a[0];
+        const shuffledOptions = shuffle([...item.a]);
+        return {
+            q: item.q,
+            options: shuffledOptions,
+            correctStr: correctStr
+        };
+    });
+}
+
+function loadQuestion() {
+    canAnswer = true;
+    const data = processedData[currentIdx];
+    document.getElementById('question-text').textContent = data.q;
+    document.getElementById('current-num').textContent = currentIdx + 1;
+    document.getElementById('progress-fill').style.width = `${((currentIdx) / 50) * 100}%`;
+    
+    const container = document.getElementById('options-container');
+    container.innerHTML = '';
+    
+    data.options.forEach((opt) => {
+        const btn = document.createElement('button');
+        btn.className = 'option-btn';
+        btn.textContent = opt;
+        btn.onclick = () => checkAnswer(opt, btn);
+        container.appendChild(btn);
+    });
+}
+
+function checkAnswer(selected, btn) {
+    if (!canAnswer) return;
+    canAnswer = false;
+    
+    const data = processedData[currentIdx];
+    userHistory.push({q: data.q, user: selected, correct: data.correctStr});
+
+    if (selected === data.correctStr) {
+        btn.classList.add('correct');
+        score++;
+    } else {
+        btn.classList.add('wrong');
+        // Find and highlight correct one
+        Array.from(document.querySelectorAll('.option-btn')).forEach(b => {
+            if (b.textContent === data.correctStr) b.classList.add('correct');
+        });
+    }
+
+    setTimeout(() => {
+        currentIdx++;
+        if (currentIdx < processedData.length) {
+            loadQuestion();
+        } else {
+            showResults();
+        }
+    }, 1200);
+}
+
+function showResults() {
+    document.getElementById('quiz-ui').style.display = 'none';
+    document.getElementById('result-screen').style.display = 'block';
+    document.getElementById('score-display').textContent = `${score}/50`;
+    document.getElementById('progress-fill').style.width = '100%';
+    
+    const feedback = score >= 45 ? "Legendary Performance!" : (score >= 35 ? "Great job, almost there!" : "Keep practicing!");
+    document.getElementById('feedback-msg').textContent = feedback;
+
+    const reviewSection = document.getElementById('review-section');
+    reviewSection.innerHTML = userHistory.map((item, i) => `
+        <div class="review-card">
+            <p><strong>${i+1}. ${item.q}</strong></p>
+            <p style="color: ${item.user === item.correct ? 'var(--success)' : 'var(--error)'}">
+                Your choice: ${item.user}
+            </p>
+            ${item.user !== item.correct ? `<p style="color: var(--success)">Correct: ${item.correct}</p>` : ''}
+        </div>
+    `).join('');
+}
+
+function toggleReview() {
+    const rs = document.getElementById('review-section');
+    rs.style.display = rs.style.display === 'block' ? 'none' : 'block';
+}
+
+prepareData();
+loadQuestion();
+</script>
+
+</body>
+</html>
